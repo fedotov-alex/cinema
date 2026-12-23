@@ -1,4 +1,5 @@
 *{box-sizing:border-box}
+footer{margin-top:32px;font-size:12px;color:#aaaeb8}footer a{color:#edb766}
 :root{color-scheme:dark;font-family:Inter,Arial,sans-serif;background:#141518;color:#eee}
 body{margin:0}
 main{max-width:1220px;margin:auto;padding:45px 24px 70px}
