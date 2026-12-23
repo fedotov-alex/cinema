@@ -16,8 +16,13 @@ GENRES = {
 }
 
 
-def normalize(title):
+def exact_title(title):
     text = unicodedata.normalize("NFKC", str(title)).casefold().replace("ё", "е")
+    return " ".join(text.split())
+
+
+def normalize(title):
+    text = exact_title(title)
     text = re.sub(r"[^\w]+", " ", text, flags=re.UNICODE)
     return " ".join(text.split())
 
@@ -26,6 +31,7 @@ def choose_match(title, year, expected_type, results):
     normalized = normalize(title)
     if not normalized:
         return None
+    literal = exact_title(title)
     scored = {}
     for candidate in results:
         kind = candidate.get("media_type")
@@ -46,14 +52,16 @@ def choose_match(title, year, expected_type, results):
         if score < 0.88:
             continue
         key = (kind, candidate["id"])
-        if key not in scored or score > scored[key][0]:
-            scored[key] = (score, candidate)
-    ranked = sorted(scored.values(), key=lambda pair: pair[0], reverse=True)
+        exact = any(exact_title(name) == literal for name in names if name)
+        # Punctuation can distinguish a film from a remake with the same normalized title.
+        if key not in scored or (exact, score) > scored[key][:2]:
+            scored[key] = (exact, score, candidate)
+    ranked = sorted(scored.values(), key=lambda entry: entry[:2], reverse=True)
     if not ranked:
         return None
-    if len(ranked) > 1 and ranked[0][0] - ranked[1][0] < 0.06:
+    if len(ranked) > 1 and ranked[0][0] == ranked[1][0] and ranked[0][1] - ranked[1][1] < 0.06:
         return None
-    return ranked[0][1]
+    return ranked[0][2]
 
 
 class TMDB:

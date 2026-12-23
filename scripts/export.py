@@ -117,8 +117,10 @@ def remote_notes(tmdb=None):
                         metadata = tmdb.metadata(name[:-3], properties.get("Год"), properties.get("Формат"))
                     except (HTTPError, URLError, TimeoutError, ValueError) as error:
                         # Do not log request URLs: they contain the TMDB API key.
-                        print(f"TMDB lookup failed for {name}: {type(error).__name__}")
-                        metadata = None
+                        reason = f"HTTP {error.code}" if isinstance(error, HTTPError) else type(error).__name__
+                        print(f"TMDB lookup failed for {name}: {reason}")
+                        yield name[:-3], content
+                        continue
                     if metadata:
                         updated = fill_properties(content, metadata)
                         etag = headers.get("ETag")
@@ -133,6 +135,9 @@ def remote_notes(tmdb=None):
                                     print(f"Enriched {name}")
                                 except HTTPError as error:
                                     print(f"Skipped updating {name}: HTTP {error.code}")
+                            else:
+                                print(f"Skipped updating {name}: note changed during lookup")
+                                content = latest.decode("utf-8-sig")
                         elif updated != content:
                             print(f"Skipped updating {name}: no strong ETag")
                     else:
@@ -151,6 +156,8 @@ def main():
     parser.add_argument("--output", type=Path, default=Path("site/movies.json"))
     args = parser.parse_args()
     api_key = os.environ.get("TMDB_API_KEY")
+    if not args.local:
+        print("TMDB enrichment enabled" if api_key else "::warning::TMDB_API_KEY is missing; enrichment is disabled")
     notes = local_notes(args.local) if args.local else remote_notes(TMDB(api_key) if api_key else None)
     movies = [record for name, content in notes if (record := read_record(name, content))]
     if not movies:
