@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Кинотека</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <header><span class="eyebrow">ЛИЧНАЯ КОЛЛЕКЦИЯ</span><h1>Кинотека</h1><p id="stats" aria-live="polite"></p></header>
+    <nav aria-label="Списки фильмов">
+      <button data-view="all" class="active">Все фильмы</button><button data-view="watched">Просмотренные</button><button data-view="watchlist">Хочу посмотреть</button>
+    </nav>
+    <section class="filters" aria-label="Фильтры">
+      <input id="search" type="search" placeholder="Поиск фильма, актёра..." aria-label="Поиск">
+      <select id="genre" aria-label="Жанр"><option value="">Все жанры</option></select>
+      <select id="format" aria-label="Формат"><option value="">Все форматы</option></select>
+      <select id="year" aria-label="Год"><option value="">Все годы</option></select>
+      <select id="sort" aria-label="Сортировка"><option value="rating">По оценке</option><option value="title">По названию</option><option value="year">По году</option></select>
+    </section>
+    <p id="count" aria-live="polite"></p>
+    <section id="movies" class="grid" aria-label="Фильмы"></section>
+    <p id="error" role="alert"></p>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
