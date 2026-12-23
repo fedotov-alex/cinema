@@ -2,8 +2,6 @@ name: Update cinema
 run-name: Update cinema (${{ github.event_name }})
 on:
   workflow_dispatch:
-  schedule:
-    - cron: "8,23,38,53 * * * *"
   push:
     branches: [main]
 permissions:

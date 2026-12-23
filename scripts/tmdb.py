@@ -53,9 +53,11 @@ def choose_match(title, year, expected_type, results):
             continue
         key = (kind, candidate["id"])
         exact = any(exact_title(name) == literal for name in names if name)
-        # Punctuation can distinguish a film from a remake with the same normalized title.
-        if key not in scored or (exact, score) > scored[key][:2]:
-            scored[key] = (exact, score, candidate)
+        exact_original = any(exact_title(name) == literal for name in names[2:] if name)
+        # A localized title can collide with another film's original title.
+        priority = 2 if exact_original else 1 if exact else 0
+        if key not in scored or (priority, score) > scored[key][:2]:
+            scored[key] = (priority, score, candidate)
     ranked = sorted(scored.values(), key=lambda entry: entry[:2], reverse=True)
     if not ranked:
         return None

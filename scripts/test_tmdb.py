@@ -26,6 +26,11 @@ class TitleMatchingTests(unittest.TestCase):
         self.assertEqual(choose_match("Джентльмены удачи", None, None, results), self.original)
         self.assertEqual(choose_match("Джентльмены, удачи!", None, None, results), self.remake)
 
+    def test_original_title_distinguishes_localized_title_collision(self):
+        original = {**self.original, "original_title": self.original["title"]}
+        remake = {**self.remake, "title": self.original["title"], "original_title": self.remake["title"]}
+        self.assertEqual(choose_match(original["title"], None, None, [remake, original]), original)
+
     def test_explicit_year_takes_precedence(self):
         self.assertEqual(choose_match("Джентльмены удачи", 2012, None, [self.original, self.remake]), self.remake)
 
