@@ -1,6 +1,9 @@
+import io
 import unittest
+from unittest.mock import patch
+from urllib.parse import parse_qs, urlsplit
 
-from tmdb import choose_match
+from tmdb import TMDB, choose_match
 
 
 class TitleMatchingTests(unittest.TestCase):
@@ -32,6 +35,23 @@ class TitleMatchingTests(unittest.TestCase):
 
     def test_missing_punctuation_can_still_match_unique_candidate(self):
         self.assertEqual(choose_match("Джентльмены удачи", None, None, [self.remake]), self.remake)
+
+
+class AuthenticationTests(unittest.TestCase):
+    def test_api_key_uses_query_parameter(self):
+        with patch("tmdb.urlopen", return_value=io.BytesIO(b"{}")) as urlopen:
+            TMDB("test-key").request("search/multi", query="Film")
+        request = urlopen.call_args.args[0]
+        self.assertEqual(parse_qs(urlsplit(request.full_url).query)["api_key"], ["test-key"])
+        self.assertIsNone(request.get_header("Authorization"))
+
+    def test_read_access_token_uses_bearer_header(self):
+        for token in ("header.payload.signature", "Bearer header.payload.signature"):
+            with self.subTest(token=token), patch("tmdb.urlopen", return_value=io.BytesIO(b"{}")) as urlopen:
+                TMDB(token).request("search/multi", query="Film")
+                request = urlopen.call_args.args[0]
+                self.assertEqual(request.get_header("Authorization"), "Bearer header.payload.signature")
+                self.assertNotIn("api_key", parse_qs(urlsplit(request.full_url).query))
 
 
 if __name__ == "__main__":

@@ -66,12 +66,18 @@ def choose_match(title, year, expected_type, results):
 
 class TMDB:
     def __init__(self, api_key):
-        self.api_key = api_key
+        self.api_key = api_key.strip()
 
     def request(self, path, **parameters):
-        query = urlencode({"api_key": self.api_key, "language": "ru-RU", **parameters})
-        request = Request("https://api.themoviedb.org/3/" + path + "?" + query,
-                          headers={"Accept": "application/json"})
+        headers = {"Accept": "application/json"}
+        if self.api_key.lower().startswith("bearer "):
+            headers["Authorization"] = self.api_key
+        elif self.api_key.count(".") == 2:
+            headers["Authorization"] = "Bearer " + self.api_key
+        else:
+            parameters["api_key"] = self.api_key
+        query = urlencode({"language": "ru-RU", **parameters})
+        request = Request("https://api.themoviedb.org/3/" + path + "?" + query, headers=headers)
         with urlopen(request, timeout=20) as response:
             return json.load(response)
 

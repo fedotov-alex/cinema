@@ -31,6 +31,14 @@ def missing(value):
     return value is None or value == "" or value == []
 
 
+def enrichment_warning(message):
+    if os.environ.get("GITHUB_ACTIONS"):
+        escaped = message.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+        print(f"::warning::{escaped}")
+    else:
+        print(message)
+
+
 def fill_properties(content, metadata):
     match, properties = parse_properties(content)
     if not match:
@@ -118,7 +126,7 @@ def remote_notes(tmdb=None):
                     except (HTTPError, URLError, TimeoutError, ValueError) as error:
                         # Do not log request URLs: they contain the TMDB API key.
                         reason = f"HTTP {error.code}" if isinstance(error, HTTPError) else type(error).__name__
-                        print(f"TMDB lookup failed for {name}: {reason}")
+                        enrichment_warning(f"TMDB lookup failed for {name}: {reason}")
                         yield name[:-3], content
                         continue
                     if metadata:
@@ -134,14 +142,14 @@ def remote_notes(tmdb=None):
                                     content = updated
                                     print(f"Enriched {name}")
                                 except HTTPError as error:
-                                    print(f"Skipped updating {name}: HTTP {error.code}")
+                                    enrichment_warning(f"Skipped updating {name}: HTTP {error.code}")
                             else:
-                                print(f"Skipped updating {name}: note changed during lookup")
+                                enrichment_warning(f"Skipped updating {name}: note changed during lookup")
                                 content = latest.decode("utf-8-sig")
                         elif updated != content:
-                            print(f"Skipped updating {name}: no strong ETag")
+                            enrichment_warning(f"Skipped updating {name}: no strong ETag")
                     else:
-                        print(f"No unambiguous TMDB match for {name}")
+                        enrichment_warning(f"No unambiguous TMDB match for {name}")
             yield name[:-3], content
 
 
