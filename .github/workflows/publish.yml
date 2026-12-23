@@ -2,7 +2,7 @@ name: Update cinema
 on:
   workflow_dispatch:
   schedule:
-    - cron: "7,22,37,52 * * * *"
+    - cron: "3/15 * * * *"
   push:
     branches: [main]
 permissions:
