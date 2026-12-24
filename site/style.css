@@ -180,6 +180,10 @@ dialog { width: min(660px, 92vw); max-height: 88dvh; padding: 0; border: 1px sol
 dialog::backdrop { background: #000a; backdrop-filter: blur(6px) }
 body:has(dialog[open]) { overflow: hidden }
 #close { position: absolute; right: 12px; top: 12px; width: 36px; height: 36px; border-radius: 50%; background: #121317e6; z-index: 1 }
+#close .icon { pointer-events: none }
+@media (pointer: coarse) {
+  #close::after { content: ""; position: absolute; inset: -4px }
+}
 #details-content { display: flex; align-items: center; gap: 26px; padding: 30px }
 #details-content .cover { width: 40%; flex: none }
 #details-content .body { margin: 0; min-width: 0; flex: 1 }
