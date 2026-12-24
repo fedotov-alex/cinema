@@ -3,26 +3,89 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101114">
+  <link rel="icon" type="image/svg+xml" href="logo.svg">
   <title>Кинотека</title>
+  <link rel="preload" as="font" href="fonts/manrope-cyrillic.woff2" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
+  <script defer src="app.js"></script>
 </head>
 <body>
-  <main>
-    <header><span class="eyebrow">ЛИЧНАЯ КОЛЛЕКЦИЯ</span><h1>Кинотека</h1><p id="stats" aria-live="polite"></p></header>
-    <nav aria-label="Списки фильмов">
-      <button data-view="all" class="active">Все фильмы</button><button data-view="watched">Просмотренные</button><button data-view="watchlist">Хочу посмотреть</button>
-    </nav>
-    <section class="filters" aria-label="Фильтры">
-      <input id="search" type="search" placeholder="Поиск фильма, актёра..." aria-label="Поиск">
-      <select id="genre" aria-label="Жанр"><option value="">Все жанры</option></select>
-      <select id="format" aria-label="Формат"><option value="">Все форматы</option></select>
-      <select id="year" aria-label="Год"><option value="">Все годы</option></select>
-      <select id="sort" aria-label="Сортировка"><option value="rating">По оценке</option><option value="title">По названию</option><option value="year">По году</option></select>
-    </section>
-    <p id="count" aria-live="polite"></p>
-    <section id="movies" class="grid" aria-label="Фильмы"></section>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="search-icon" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5 5"/></symbol>
+    <symbol id="grid-icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="list-icon" viewBox="0 0 24 24"><path d="M8 5h13M8 12h13M8 19h13M3 5h.3M3 12h.3M3 19h.3"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="sort-icon" viewBox="0 0 24 24"><path d="M7 4v16m-4-4 4 4 4-4M13 5h8m-8 5h6m-6 5h4"/></symbol>
+    <symbol id="star" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M10.9 2.9a1.2 1.2 0 0 1 2.2 0l2.5 5.2 5.7.8a1.2 1.2 0 0 1 .7 2l-4.1 4.1 1 5.7a1.2 1.2 0 0 1-1.8 1.2L12 19.2l-5.1 2.7a1.2 1.2 0 0 1-1.8-1.2l1-5.7L2 10.9a1.2 1.2 0 0 1 .7-2l5.7-.8Z"/></symbol>
+    <symbol id="bookmark" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16l-7-4.5L5 21Z"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="film" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M7 4v16M17 4v16M2 9h5m10 0h5M2 15h5m10 0h5"/></symbol>
+  </svg>
+
+  <header>
+    <div class="wrap top">
+      <h1>
+        <img class="brand" src="logo.svg" width="42" height="42" alt="">
+        Кинотека
+      </h1>
+      <nav aria-label="Списки фильмов">
+        <button data-view="all" aria-pressed="true"><span>Все<span class="wide"> фильмы</span></span><span id="all" class="total"></span></button>
+        <button data-view="watched" aria-pressed="false">Просмотрено<span id="watched" class="total"></span></button>
+        <button data-view="watchlist" aria-pressed="false">В планах<span id="watchlist" class="total"></span></button>
+      </nav>
+      <div class="layouts" role="group" aria-label="Вид каталога">
+        <button data-layout="grid" aria-pressed="true" aria-label="Сетка" title="Сетка"><svg class="icon"><use href="#grid-icon"/></svg></button>
+        <button data-layout="list" aria-pressed="false" aria-label="Список" title="Список"><svg class="icon"><use href="#list-icon"/></svg></button>
+      </div>
+    </div>
+    <form class="wrap filters" role="search" aria-label="Фильтры">
+      <label class="control search">
+        <svg class="icon"><use href="#search-icon"/></svg>
+        <input id="search" type="search" placeholder="Поиск фильмов" aria-label="Поиск" autocomplete="off">
+      </label>
+      <div class="facets">
+        <label class="control genre">
+          <select id="genre" aria-label="Жанр"><option value="">Все жанры</option></select>
+          <span class="value" aria-hidden="true" data-short="Жанр">Все жанры</span>
+          <svg class="icon arrow"><use href="#chevron"/></svg>
+        </label>
+        <label class="control format">
+          <select id="format" aria-label="Формат"><option value="">Все форматы</option></select>
+          <span class="value" aria-hidden="true" data-short="Формат">Все форматы</span>
+          <svg class="icon arrow"><use href="#chevron"/></svg>
+        </label>
+        <label class="control year">
+          <select id="year" aria-label="Год"><option value="">Все годы</option></select>
+          <span class="value" aria-hidden="true" data-short="Год">Все годы</span>
+          <svg class="icon arrow"><use href="#chevron"/></svg>
+        </label>
+      </div>
+      <label class="control sort">
+        <svg class="icon"><use href="#sort-icon"/></svg>
+        <select id="sort" aria-label="Сортировка">
+          <option value="rating">По оценке</option>
+          <option value="title">По названию</option>
+          <option value="year">По году</option>
+        </select>
+        <span class="value" aria-hidden="true">По оценке</span>
+        <svg class="icon arrow"><use href="#chevron"/></svg>
+      </label>
+    </form>
+  </header>
+
+  <main class="wrap">
+    <section id="movies" class="grid" aria-label="Фильмы" aria-busy="true"></section>
+    <p id="count" class="sr-only" aria-live="polite"></p>
+    <div id="empty" hidden>
+      <h2>Ничего не найдено</h2>
+      <button id="reset">Сбросить фильтры</button>
+    </div>
     <p id="error" role="alert"></p>
   </main>
-  <script src="app.js"></script>
+  <dialog id="details" aria-labelledby="movie-name">
+    <button id="close" aria-label="Закрыть" autofocus><svg class="icon"><use href="#close"/></svg></button>
+    <div id="details-content"></div>
+  </dialog>
 </body>
 </html>
