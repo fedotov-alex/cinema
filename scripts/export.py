@@ -14,6 +14,7 @@ from tmdb import TMDB
 
 
 FIELDS = ("Год", "Формат", "Жанр", "Режиссёр", "Длительность", "Актёры", "Постер")
+ALTERNATES = {"Режиссёр": "Режиссер", "Актёры": "Актеры"}
 
 
 def parse_properties(content):
@@ -29,6 +30,13 @@ def parse_properties(content):
 
 def missing(value):
     return value is None or value == "" or value == []
+
+
+def property_value(properties, key):
+    value = properties.get(key)
+    if missing(value) and key in ALTERNATES:
+        return properties.get(ALTERNATES[key])
+    return value
 
 
 def enrichment_warning(message):
@@ -53,8 +61,8 @@ def fill_properties(content, metadata):
     body = match.group(1)
     newline = "\r\n" if "\r\n" in content else "\n"
     for key in FIELDS:
-        alternate = {"Режиссёр": "Режиссер", "Актёры": "Актеры"}.get(key)
-        if not missing(properties.get(key)) or alternate and not missing(properties.get(alternate)):
+        alternate = ALTERNATES.get(key)
+        if not missing(property_value(properties, key)):
             continue
         value = metadata.get(key)
         if missing(value):
@@ -76,7 +84,7 @@ def read_record(name, content):
         rating = float(str(rating).replace(",", ".")) if rating is not None and rating != "" else None
     except ValueError:
         rating = None
-    actors = properties.get("Актёры") or properties.get("Актеры") or []
+    actors = property_value(properties, "Актёры") or []
     if isinstance(actors, str):
         actors = [actors]
     return {
@@ -85,7 +93,7 @@ def read_record(name, content):
         "year": properties.get("Год"),
         "format": properties.get("Формат", ""),
         "genre": properties.get("Жанр", ""),
-        "director": properties.get("Режиссёр") or properties.get("Режиссер") or "",
+        "director": property_value(properties, "Режиссёр") or "",
         "duration": properties.get("Длительность"),
         "actors": actors,
         "poster": properties.get("Постер", ""),
@@ -120,9 +128,12 @@ def remote_notes(tmdb=None):
             content = raw.decode("utf-8-sig")
             if tmdb:
                 _, properties = parse_properties(content)
-                if any(missing(properties.get(field)) for field in FIELDS):
+                if any(missing(property_value(properties, field)) for field in FIELDS):
                     try:
-                        metadata = tmdb.metadata(name[:-3], properties.get("Год"), properties.get("Формат"))
+                        metadata = tmdb.metadata(
+                            name[:-3], properties.get("Год"), properties.get("Формат"),
+                            actors=property_value(properties, "Актёры"),
+                        )
                     except (HTTPError, URLError, TimeoutError, ValueError) as error:
                         # Do not log request URLs: they contain the TMDB API key.
                         reason = f"HTTP {error.code}" if isinstance(error, HTTPError) else type(error).__name__

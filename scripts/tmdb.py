@@ -2,6 +2,7 @@ import json
 import re
 import unicodedata
 from difflib import SequenceMatcher
+from functools import cache
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
@@ -27,7 +28,25 @@ def normalize(title):
     return " ".join(text.split())
 
 
-def choose_match(title, year, expected_type, results):
+def actor_names(actors):
+    if isinstance(actors, str):
+        actors = re.split(r"[,;]", actors)
+    names = {normalize(name) for name in actors or [] if isinstance(name, str)}
+    names.discard("")
+    return names
+
+
+def cast_matches(actors, details):
+    names = set()
+    for section in ("credits", "aggregate_credits"):
+        for person in (details.get(section) or {}).get("cast") or []:
+            for field in ("name", "original_name"):
+                if person.get(field):
+                    names.add(normalize(person[field]))
+    return actors.issubset(names)
+
+
+def choose_match(title, year, expected_type, results, *, matches_cast=None):
     normalized = normalize(title)
     if not normalized:
         return None
@@ -59,6 +78,15 @@ def choose_match(title, year, expected_type, results):
         if key not in scored or (priority, score) > scored[key][:2]:
             scored[key] = (priority, score, candidate)
     ranked = sorted(scored.values(), key=lambda entry: entry[:2], reverse=True)
+    if matches_cast is not None:
+        # A supplied cast is a constraint, even if a different title ranks higher.
+        selected = None
+        for _, _, candidate in ranked:
+            if matches_cast(candidate):
+                if selected is not None:
+                    return None
+                selected = candidate
+        return selected
     if not ranked:
         return None
     if len(ranked) > 1 and ranked[0][0] == ranked[1][0] and ranked[0][1] - ranked[1][1] < 0.06:
@@ -83,7 +111,7 @@ class TMDB:
         with urlopen(request, timeout=20) as response:
             return json.load(response)
 
-    def metadata(self, title, year=None, format_name=None):
+    def metadata(self, title, year=None, format_name=None, actors=None):
         expected = None
         if format_name in {"Фильм", "Мультфильм"}:
             expected = "movie"
@@ -100,11 +128,21 @@ class TMDB:
         results = []
         for query in queries:
             results.extend(self.request("search/multi", query=query, include_adult="false").get("results", []))
-        match = choose_match(title, year, expected, results)
+        requested = actor_names(actors)
+
+        @cache
+        def get_details(kind, tmdb_id):
+            sections = "credits,aggregate_credits" if requested and kind == "tv" else "credits"
+            return self.request(f"{kind}/{tmdb_id}", append_to_response=sections)
+
+        def matches_cast(candidate):
+            return cast_matches(requested, get_details(candidate["media_type"], candidate["id"]))
+
+        match = choose_match(title, year, expected, results, matches_cast=matches_cast if requested else None)
         if match is None:
             return None
         kind = match["media_type"]
-        details = self.request(f"{kind}/{match['id']}", append_to_response="credits")
+        details = get_details(kind, match["id"])
         genres = details.get("genres") or []
         ids = {genre["id"] for genre in genres}
         credits = details.get("credits") or {}
